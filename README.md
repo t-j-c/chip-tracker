@@ -33,6 +33,30 @@ Compose runs the web app, API, and DynamoDB Local without an AWS account. Run `d
 
 The [React and TypeScript frontend](src/frontend/) sends player actions to the [ASP.NET Core backend](src/backend/) over HTTP. The backend applies the poker rules, saves room state in DynamoDB, and sends updates to the table over WebSockets.
 
+### Production architecture
+
+Route 53 points `deal-me-in.com` at CloudFront. Each browser uses that one address to load the app, submit a move, and receive updates when someone else acts.
+
+```mermaid
+flowchart TD
+    accTitle: Deal Me In production architecture
+    accDescr: CloudFront serves the React app from S3. Moves go through the HTTP API to the game Lambda, which saves room state and pushes updates to registered WebSocket connections.
+    players["Players' browsers"] <-->|HTTPS and WSS| edge["CloudFront"]
+    edge -->|App files| site["Private S3 bucket · React app"]
+    edge -->|/api/*| http["API Gateway · HTTP API"]
+    edge <-->|/ws| ws["API Gateway · WebSocket API"]
+
+    http --> game["API Lambda · ASP.NET Core"]
+    ws -->|On connect| connect["WsConnect Lambda"]
+    game -->|Read and save state| rooms[("DynamoDB · Rooms")]
+    connect -->|Check room exists| rooms
+    connect -->|Register connection| connections[("DynamoDB · Connections")]
+    game -->|Look up room connections| connections
+    game -.->|Push room snapshot| ws
+```
+
+### Further reading
+
 | If you're working on… | Start here |
 | --- | --- |
 | Table layout and controls | [UI design system](planning/ui-overhaul-retro-cartoon/01-design-system.md) and [reference screens](planning/ui-overhaul-retro-cartoon/reference/) |
