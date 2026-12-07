@@ -55,6 +55,14 @@ flowchart TD
     game -.->|Push room snapshot| ws
 ```
 
+#### Scaling considerations
+
+A table supports **2–9 players**. There is no published load test establishing how many tables can play at once. The [production defaults](infra/cdk.json) set API Gateway throttling targets, not guaranteed throughput: **25 HTTP requests/second (burst 50)** and **10 incoming WebSocket route requests/second (burst 20)**. The latter is not a limit of ten open sockets. The API also applies [per-IP limits](src/backend/src/ChipTracker.Presentation/appsettings.json), which matter when players share Wi-Fi.
+
+**What ten tables would generate:** Assume six players per table, one visible phone per player, and one move per table every ten seconds. That's about **3 HTTP requests/second**: one move plus two room reads, since each phone [refreshes room state every 30 seconds](src/frontend/src/hooks/useRoomEvents.ts). Those phones also send about **2.4 incoming heartbeats/second** (one every 25 seconds). Each move triggers six outgoing updates, one per connected phone at that table. These are averages, not a capacity claim: simultaneous joins or reconnects can produce much larger bursts.
+
+**Scaling up:** Load-test a staging deployment with steady play and reconnect bursts. Track 95th-percentile move latency, HTTP 429s, Lambda throttles, and DynamoDB write usage. If API Gateway is the bottleneck, check regional quotas and the cost budget, then raise `httpThrottle` or `wsThrottle` and redeploy using the [infrastructure guide](infra/README.md). Lambda and on-demand DynamoDB can serve independent rooms in parallel, but moves at one table update the same room item. If long games drive up write cost, [store activity history separately](planning/MVP/deployment-plan.md#scaling) rather than rewriting it with every move.
+
 ### Further reading
 
 | If you're working on… | Start here |
