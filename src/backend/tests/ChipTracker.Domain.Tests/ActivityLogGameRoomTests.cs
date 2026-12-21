@@ -79,33 +79,21 @@ public class ActivityLogGameRoomTests
     }
 
     [Fact]
-    public void ActivityLog_TrimsOlderEntriesWhenExceeding500()
+    public void ActivityLog_TrimsOldestEntriesWhenExceedingMax()
     {
         var room = new GameRoom { GameState = GameEngine.CreateInitialState(TwoPlayers(), smallBlind: 10, bigBlind: 20, dealerIndex: 0) };
-        
-        // Manually populate ActivityLog with 501 entries (simulating past games)
-        // Trimming happens when PushState() is called
-        for (int i = 1; i <= 501; i++)
-        {
-            room.ActivityLog.Add(new ActivityEntry 
-            { 
-                Sequence = i,
-                EntryType = ActivityEntryType.HandStarted,
-                PlayerId = "p1"
-            });
-        }
+        room.PushState();
 
-        // Manually verify trimming logic would work
-        // In practice, trimming happens during PushState()
-        // For this test, directly invoke the logic
-        if (room.ActivityLog.Count > 500)
-        {
-            var toRemove = room.ActivityLog.Count - 500;
-            room.ActivityLog.RemoveRange(0, toRemove);
-        }
+        // Push well past the cap through the real drain path.
+        var next = room.CurrentState!.Clone();
+        for (var i = 0; i < GameRoom.MaxActivityLogEntries + 25; i++)
+            next.PendingLog.Add(new ActivityEntry { EntryType = ActivityEntryType.PlayerAction, PlayerId = "p1", Action = PokerAction.Call });
+        room.PushState(next);
 
-        room.ActivityLog.Count.Should().Be(500, "Activity log should trim to max 500 entries");
-        room.ActivityLog.First().Sequence.Should().Be(2, "Oldest entry (seq 1) should be removed");
+        room.ActivityLog.Should().HaveCount(GameRoom.MaxActivityLogEntries);
+        var lastSequence = room.NextActivitySequence - 1;
+        room.ActivityLog.Last().Sequence.Should().Be(lastSequence, "the newest entry is retained");
+        room.ActivityLog.First().Sequence.Should().Be(lastSequence - GameRoom.MaxActivityLogEntries + 1, "only the oldest entries are dropped");
     }
 
     private static GameRoom RoomWithHands(int pushes)

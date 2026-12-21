@@ -26,6 +26,9 @@ public class GameRoom
     /// <summary>Maximum number of undo states kept; keeps the persisted item well under DynamoDB's 400 KB cap.</summary>
     public const int MaxUndoHistory = 20;
 
+    /// <summary>Maximum activity log entries retained per room (oldest are trimmed first).</summary>
+    public const int MaxActivityLogEntries = 500;
+
     /// <summary>Highest GameState.StateVersion ever assigned in this room. Never decreases.</summary>
     public int LatestStateVersion { get; set; }
     public string? PendingUndoRequestBy { get; set; }
@@ -110,7 +113,7 @@ public class GameRoom
 
     /// <summary>
     /// Transfers entries from GameState.PendingLog to ActivityLog with sequential numbering.
-    /// Trims ActivityLog to max 500 entries (removes oldest).
+    /// Trims ActivityLog to <see cref="MaxActivityLogEntries"/> entries (removes oldest).
     /// </summary>
     private void DrainActivityLog()
     {
@@ -129,10 +132,10 @@ public class GameRoom
             ActivityLog.Add(entry);
         }
 
-        // Trim to max 500 entries
-        if (ActivityLog.Count > 500)
+        // Trim to the newest MaxActivityLogEntries entries
+        if (ActivityLog.Count > MaxActivityLogEntries)
         {
-            var toRemove = ActivityLog.Count - 500;
+            var toRemove = ActivityLog.Count - MaxActivityLogEntries;
             ActivityLog.RemoveRange(0, toRemove);
         }
 

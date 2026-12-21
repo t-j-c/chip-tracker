@@ -186,4 +186,60 @@ test.describe('Activity History (Phase 11 e2e)', () => {
     await ctx1.close();
     await ctx2.close();
   });
+
+  test('TC56 - modal shows the current hand past 50 entries, and Load older hands reveals the rest', async ({ browser }) => {
+    test.setTimeout(180_000);
+    const { page1, page2, ctx1, ctx2, roomCode } = await setupGame(browser);
+
+    /** Newest log entry and total, straight from the API (default = newest first). */
+    async function latest() {
+      const res = await page1.request.get(`/api/rooms/${roomCode}/activity?limit=1`);
+      const body = await res.json();
+      return { total: body.total as number, hand: body.entries[0].handNumber as number };
+    }
+
+    /** Whoever is on the clock folds; resolves once the next hand has been dealt (log grew). */
+    async function foldActivePlayer() {
+      const before = (await latest()).total;
+      const turn = 'Your Turn - Choose Action';
+      // Locators can't span pages, so poll for whichever player is on the clock.
+      let active = page1;
+      await expect.poll(async () => {
+        if (await page1.getByText(turn).isVisible()) { active = page1; return true; }
+        if (await page2.getByText(turn).isVisible()) { active = page2; return true; }
+        return false;
+      }, { timeout: 10_000 }).toBe(true);
+      await active.getByRole('button', { name: 'Fold' }).click();
+      // Fold + pot won + new hand + two blinds all land together.
+      await expect.poll(async () => (await latest()).total, { timeout: 10_000 }).toBeGreaterThan(before + 3);
+    }
+
+    // Stage 1: more than one default page (50) of entries.
+    while ((await latest()).total <= 60) await foldActivePlayer();
+    const { hand: currentHand } = await latest();
+    expect(currentHand).toBeGreaterThan(10);
+
+    await openActivityHistory(page1);
+    const modal = page1.locator('[data-testid="activity-history-modal"]');
+    // Newest hand is first, and the very first hand is there too (entire log fits one page).
+    await expect(modal.getByRole('heading', { level: 3 }).first()).toHaveText(`Hand ${currentHand}`);
+    await expect(modal.getByRole('heading', { name: 'Hand 1', exact: true })).toBeVisible();
+    await expect(modal.getByTestId('load-older-hands')).toHaveCount(0);
+    await page1.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // Stage 2: more than one modal page (100) of entries, so older hands need the button.
+    while ((await latest()).total <= 110) await foldActivePlayer();
+    const { hand: laterHand } = await latest();
+
+    await openActivityHistory(page1);
+    await expect(modal.getByRole('heading', { level: 3 }).first()).toHaveText(`Hand ${laterHand}`);
+    await expect(modal.getByRole('heading', { name: 'Hand 1', exact: true })).toHaveCount(0);
+    await modal.getByTestId('load-older-hands').click();
+    await expect(modal.getByRole('heading', { name: 'Hand 1', exact: true })).toBeVisible();
+    await expect(modal.getByTestId('load-older-hands')).toHaveCount(0);
+
+    await ctx1.close();
+    await ctx2.close();
+  });
 });

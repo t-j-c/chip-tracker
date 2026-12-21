@@ -183,15 +183,20 @@ api.MapPost("/rooms/{roomCode}/start", async (string roomCode, StartGameRequest 
         : Results.BadRequest(new { success = false, gameState = (object?)null, error = result.Error });
 }).RequireRateLimiting("join");
 
-// Get activity log endpoint — returns activity history with pagination
-api.MapGet("/rooms/{roomCode}/activity", async (string roomCode, int? limit, int? offset, IMediator mediator) =>
+// Get activity log endpoint — returns activity history with sorting and pagination.
+// sort=sequence:asc|desc (default sequence:desc = newest first); offset is applied after sorting.
+api.MapGet("/rooms/{roomCode}/activity", async (string roomCode, int? limit, int? offset, string? sort, IMediator mediator) =>
 {
     try
     {
-        var query = new GetGameActivityLogQuery(roomCode, limit, offset);
+        var query = new GetGameActivityLogQuery(roomCode, limit, offset, sort);
         var result = await mediator.Send(query);
 
-        return Results.Ok(new { success = true, entries = result.Entries, total = result.Total, limit = result.Limit, offset = result.Offset, error = (string?)null });
+        return Results.Ok(new { success = true, entries = result.Entries, total = result.Total, limit = result.Limit, offset = result.Offset, sort = result.Sort, error = (string?)null });
+    }
+    catch (InvalidActivitySortException ex)
+    {
+        return Results.BadRequest(new { success = false, error = ex.Message });
     }
     catch (InvalidOperationException ex)
     {
