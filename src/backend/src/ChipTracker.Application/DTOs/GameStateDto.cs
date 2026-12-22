@@ -13,6 +13,7 @@ public class GameStateDto
     public int SmallBlind { get; set; }
     public int BigBlind { get; set; }
     public int MinRaise { get; set; }
+    public string BettingStructure { get; set; } = "NoLimit";
     public bool IsHandActive { get; set; }
     public List<PotShareDto> Pots { get; set; } = [];
     public List<ActivityEntryDto> RecentActivity { get; set; } = [];
@@ -44,6 +45,7 @@ public class GameStateDto
             SmallBlind = state.SmallBlind,
             BigBlind = state.BigBlind,
             MinRaise = state.MinRaise,
+            BettingStructure = state.BettingStructure.ToString(),
             IsHandActive = state.IsHandActive,
             Pots = state.Pots.Select(p => new PotShareDto
             {

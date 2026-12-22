@@ -202,7 +202,7 @@ export default function GamePage() {
   return (
     <div className="flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }} data-testid="game-page">
       <GameHeader
-        roomCode={roomCode ?? ''} isConnected={isConnected} undoPending={undoPendingSelf}
+        roomCode={roomCode ?? ''} isConnected={isConnected} bettingStructure={gameState?.bettingStructure} undoPending={undoPendingSelf}
         onRequestUndo={handleRequestUndo}
         onOpenStandings={() => setShowStandings(true)}
         onOpenActivity={() => setShowActivityHistory(true)}

@@ -163,6 +163,25 @@ public static class GameEngine
     }
 
     /// <summary>
+    /// The highest total street bet ("bet" or "raise to") the player may make. Unlimited (stack-bound)
+    /// in No Limit. In Pot Limit it is the current bet plus the pot after the player calls, never
+    /// below the minimum legal bet/raise so the legal range is never empty.
+    /// </summary>
+    public static int GetMaxBetOrRaiseTo(GameState state, Player player)
+    {
+        var stackCap = player.Stack + player.CurrentBet;
+        if (state.BettingStructure != BettingStructure.PotLimit)
+            return stackCap;
+
+        var callAmount = Math.Max(0, state.CurrentBet - player.CurrentBet);
+        var potMax = state.CurrentBet + state.Pot + callAmount;
+        var minLegal = state.CurrentBet == 0 ? state.BigBlind : state.CurrentBet + state.MinRaise;
+        return Math.Min(stackCap, Math.Max(potMax, minLegal));
+    }
+
+    private static string PotLimitError(int max) => $"Maximum bet is {max} (pot limit)";
+
+    /// <summary>
     /// Validates a bet action (valid only when no bet exists this round).
     /// </summary>
     private static Result<GameState> ValidateBet(GameState state, Player requestingPlayer, int amount)
@@ -175,6 +194,10 @@ public static class GameEngine
 
         if (amount > requestingPlayer.Stack)
             return Result<GameState>.Failure("Insufficient stack to place bet");
+
+        var maxBet = GetMaxBetOrRaiseTo(state, requestingPlayer);
+        if (amount > maxBet)
+            return Result<GameState>.Failure(PotLimitError(maxBet));
 
         var newState = state.Clone();
         var player = newState.Players.First(p => p.PlayerId == requestingPlayer.PlayerId);
@@ -215,6 +238,10 @@ public static class GameEngine
         if (totalRaiseAmount > requestingPlayer.Stack + requestingPlayer.CurrentBet)
             return Result<GameState>.Failure("Insufficient stack for raise");
 
+        var maxRaiseTo = GetMaxBetOrRaiseTo(state, requestingPlayer);
+        if (totalRaiseAmount > maxRaiseTo)
+            return Result<GameState>.Failure(PotLimitError(maxRaiseTo));
+
         var newState = state.Clone();
         var player = newState.Players.First(p => p.PlayerId == requestingPlayer.PlayerId);
 
@@ -254,6 +281,13 @@ public static class GameEngine
         var stackToCommit = player.Stack;
         var totalBetAmount = player.CurrentBet + stackToCommit;
         var isRaise = totalBetAmount > state.CurrentBet;
+
+        if (isRaise && state.BettingStructure == BettingStructure.PotLimit)
+        {
+            var maxTotal = GetMaxBetOrRaiseTo(state, requestingPlayer);
+            if (totalBetAmount > maxTotal)
+                return Result<GameState>.Failure(PotLimitError(maxTotal));
+        }
 
         CommitChips(newState, player, stackToCommit);
         player.IsAllIn = true;
@@ -1075,7 +1109,8 @@ public static class GameEngine
     /// Creates initial game state for a new hand.
     /// Heads-up (2 players): dealer = SB, acts first pre-flop.
     /// </summary>
-    public static GameState CreateInitialState(List<Player> players, int smallBlind, int bigBlind, int dealerIndex)
+    public static GameState CreateInitialState(List<Player> players, int smallBlind, int bigBlind, int dealerIndex,
+        BettingStructure bettingStructure = BettingStructure.NoLimit)
     {
         var state = new GameState
         {
@@ -1087,6 +1122,7 @@ public static class GameEngine
             SmallBlind = smallBlind,
             BigBlind = bigBlind,
             MinRaise = bigBlind,
+            BettingStructure = bettingStructure,
             IsHandActive = true,
             HandNumber = 1
         };

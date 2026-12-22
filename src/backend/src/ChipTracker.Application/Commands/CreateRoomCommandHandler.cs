@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using ChipTracker.Application.Interfaces;
 using ChipTracker.Domain.Entities;
+using ChipTracker.Domain.Enums;
 using MediatR;
 
 namespace ChipTracker.Application.Commands;
@@ -23,6 +24,9 @@ public class CreateRoomCommandHandler : IRequestHandler<CreateRoomCommand, Creat
         if (request.SmallBlind <= 0 || request.BigBlind <= 0 || request.BigBlind != request.SmallBlind * 2)
             return new CreateRoomResult { Success = false, Error = "BigBlind must be exactly 2x SmallBlind" };
 
+        if (!Enum.IsDefined(request.BettingStructure))
+            return new CreateRoomResult { Success = false, Error = "Invalid betting structure" };
+
         // Create empty room — players join separately
         var room = new GameRoom
         {
@@ -32,6 +36,7 @@ public class CreateRoomCommandHandler : IRequestHandler<CreateRoomCommand, Creat
             StartingStack = request.StartingStack,
             SmallBlind = request.SmallBlind,
             BigBlind = request.BigBlind,
+            BettingStructure = request.BettingStructure,
             MaxPlayers = 9,
             CreatedAt = DateTime.UtcNow,
             LastUpdatedAt = DateTime.UtcNow

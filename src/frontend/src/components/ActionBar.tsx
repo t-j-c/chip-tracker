@@ -4,6 +4,7 @@ import type { GameState } from '../types/game';
 import AmountPicker from './AmountPicker';
 import RetroButton from './ui/RetroButton';
 import { cn, formatMoney } from '@/lib/utils';
+import { isStackOverPotLimit, maxBetOrRaiseTo } from '../lib/potLimit';
 import { PRE_ACTION_KINDS, PRE_ACTION_LABELS, resolvePreAction, type PreActionKind } from '../lib/preActions';
 
 interface ActionBarProps {
@@ -133,9 +134,12 @@ export default function ActionBar({ gameState, playerId, onAction, isYourTurn }:
   const canBet = gameState.currentBet === 0;
   const callAmount = gameState.currentBet - player.currentBet;
   const minBet = gameState.bigBlind;
-  const maxBet = player.stack;
+  const potLimitMax = maxBetOrRaiseTo(gameState, player);
+  const maxBet = Math.min(player.stack, potLimitMax);
   const minRaiseTo = gameState.currentBet + gameState.minRaise;
-  const maxRaiseTo = player.stack + player.currentBet;
+  const maxRaiseTo = potLimitMax;
+  // Pot Limit: when the whole stack exceeds the cap, the picker's max is a pot-sized bet, not an all-in.
+  const stackOverCap = isStackOverPotLimit(gameState, player);
 
   if (picker) {
     const isRaise = picker.type === 'raise';
@@ -146,6 +150,7 @@ export default function ActionBar({ gameState, playerId, onAction, isYourTurn }:
           min={isRaise ? minRaiseTo : minBet}
           max={isRaise ? maxRaiseTo : maxBet}
           step={gameState.bigBlind}
+          capped={stackOverCap}
           pot={gameState.pot}
           currentBet={gameState.currentBet}
           isPreFlop={gameState.phase === 'PreFlop'}
@@ -175,7 +180,7 @@ export default function ActionBar({ gameState, playerId, onAction, isYourTurn }:
         Your Turn - Choose Action
       </p>
 
-      <div className="grid grid-cols-4 gap-2">
+      <div className={cn('grid gap-2', stackOverCap ? 'grid-cols-3' : 'grid-cols-4')}>
         <RetroButton
           onClick={() => fireAction(PokerAction.Fold)}
           disabled={cooldown}
@@ -222,16 +227,18 @@ export default function ActionBar({ gameState, playerId, onAction, isYourTurn }:
           <Kbd>{canBet ? 'B' : 'R'}</Kbd>
         </RetroButton>
 
-        <RetroButton
-          onClick={() => fireAction(PokerAction.AllIn)}
-          disabled={cooldown}
-          aria-label={`All in ${player.stack.toLocaleString()} dollars`}
-          tone="grape"
-          className={ACTION_BTN}
-        >
-          <span>All-In</span>
-          <span className="text-xs normal-case tabular-nums">{formatMoney(player.stack)}</span>
-        </RetroButton>
+        {!stackOverCap && (
+          <RetroButton
+            onClick={() => fireAction(PokerAction.AllIn)}
+            disabled={cooldown}
+            aria-label={`All in ${player.stack.toLocaleString()} dollars`}
+            tone="grape"
+            className={ACTION_BTN}
+          >
+            <span>All-In</span>
+            <span className="text-xs normal-case tabular-nums">{formatMoney(player.stack)}</span>
+          </RetroButton>
+        )}
       </div>
     </div>
   );

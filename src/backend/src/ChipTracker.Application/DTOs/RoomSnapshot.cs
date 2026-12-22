@@ -24,6 +24,7 @@ public sealed record RoomSnapshot(long Revision, RoomInfoDto RoomInfo, GameState
             StartingStack = room.StartingStack,
             SmallBlind = room.SmallBlind,
             BigBlind = room.BigBlind,
+            BettingStructure = room.BettingStructure.ToString(),
             MaxPlayers = room.MaxPlayers,
             IsGameStarted = room.IsGameStarted,
             CreatorPlayerId = room.CreatorPlayerId

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState, RoomSnapshot } from '../types/game';
+import type { BettingStructure, GameState, RoomSnapshot } from '../types/game';
 
 export interface LobbyPlayer {
   playerId: string;
@@ -10,6 +10,7 @@ export interface RoomSettings {
   startingStack: number;
   smallBlind: number;
   bigBlind: number;
+  bettingStructure: BettingStructure;
 }
 
 export interface GameStore {
@@ -76,7 +77,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         ? roomInfo.players.map(p => ({ playerId: p.playerId, name: p.name }))
         : state.lobbyPlayers,
       roomSettings: roomInfo
-        ? { startingStack: roomInfo.startingStack, smallBlind: roomInfo.smallBlind, bigBlind: roomInfo.bigBlind }
+        ? { startingStack: roomInfo.startingStack, smallBlind: roomInfo.smallBlind, bigBlind: roomInfo.bigBlind, bettingStructure: roomInfo.bettingStructure ?? 'NoLimit' }
         : state.roomSettings,
       creatorPlayerId: roomInfo ? roomInfo.creatorPlayerId ?? null : state.creatorPlayerId,
     }));

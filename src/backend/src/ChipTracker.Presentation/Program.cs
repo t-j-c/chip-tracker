@@ -140,7 +140,8 @@ api.MapPost("/rooms", async (CreateRoomRequest req, IMediator mediator) =>
     {
         StartingStack = req.StartingStack,
         SmallBlind = req.SmallBlind,
-        BigBlind = req.BigBlind
+        BigBlind = req.BigBlind,
+        BettingStructure = req.BettingStructure
     };
 
     var result = await mediator.Send(command);

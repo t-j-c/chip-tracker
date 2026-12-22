@@ -1,3 +1,4 @@
+import { bettingLabel } from '../lib/potLimit';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
@@ -168,6 +169,9 @@ export default function LobbyPage() {
               </span>
               <span className="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 tabular-nums">
                 Blinds {roomSettings.smallBlind}/{roomSettings.bigBlind}
+              </span>
+              <span data-testid="lobby-betting-structure" className="rounded-full border-2 border-ink bg-mustard px-2.5 py-0.5">
+                {bettingLabel(roomSettings.bettingStructure)}
               </span>
             </div>
           )}
