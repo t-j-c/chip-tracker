@@ -14,6 +14,8 @@ interface AmountPickerProps {
   /** Bet the player is facing; pre-flop raise presets are multiples of it. */
   currentBet: number;
   isPreFlop: boolean;
+  /** Pot Limit and the stack exceeds the cap: `max` is a pot-sized bet, not an all-in. */
+  capped?: boolean;
   onConfirm: (amount: number) => void;
   onCancel: () => void;
 }
@@ -36,6 +38,7 @@ export default function AmountPicker({
   step,
   currentBet,
   isPreFlop,
+  capped = false,
   onConfirm,
   onCancel,
 }: AmountPickerProps) {
@@ -56,7 +59,7 @@ export default function AmountPicker({
         { label: '¾ Pot', value: Math.floor((pot * 3) / 4), testId: 'preset-three-quarter-pot' },
         { label: 'Pot', value: pot, testId: 'preset-pot' },
       ]
-  ).filter(p => p.value >= min && p.value < max);
+  ).filter(p => p.value >= min && p.value < max && !(capped && p.label === 'Pot'));
 
   // Slider snap points: every visible preset plus both ends.
   const snapPoints = [...new Set([min, ...presets.map(p => p.value), max])];
@@ -145,8 +148,8 @@ export default function AmountPicker({
             {p.label}
           </button>
         ))}
-        <button type="button" onClick={() => setAmount(max)} data-testid="preset-all-in" className={chip(amount === max)}>
-          All-In
+        <button type="button" onClick={() => setAmount(max)} data-testid={capped ? 'preset-pot' : 'preset-all-in'} className={chip(amount === max)}>
+          {capped ? 'Pot' : 'All-In'}
         </button>
       </div>
 

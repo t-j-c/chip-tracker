@@ -1,6 +1,7 @@
 using ChipTracker.Application.Commands;
 using ChipTracker.Application.Interfaces;
 using ChipTracker.Domain.Entities;
+using ChipTracker.Domain.Enums;
 using FluentAssertions;
 using NSubstitute;
 
@@ -15,6 +16,27 @@ public class CreateRoomCommandHandlerTests
     {
         _repo.TryCreateAsync(Arg.Any<GameRoom>(), Arg.Any<CancellationToken>()).Returns(true);
         _handler = new CreateRoomCommandHandler(_repo);
+    }
+
+    [Fact]
+    public async Task Handle_PotLimit_IsStoredOnRoom_AndDefaultsToNoLimit()
+    {
+        var rooms = new List<GameRoom>();
+        _repo.TryCreateAsync(Arg.Do<GameRoom>(rooms.Add), Arg.Any<CancellationToken>()).Returns(true);
+
+        await _handler.Handle(new CreateRoomCommand { StartingStack = 1000, SmallBlind = 10, BigBlind = 20, BettingStructure = BettingStructure.PotLimit }, CancellationToken.None);
+        await _handler.Handle(new CreateRoomCommand { StartingStack = 1000, SmallBlind = 10, BigBlind = 20 }, CancellationToken.None);
+
+        rooms[0].BettingStructure.Should().Be(BettingStructure.PotLimit);
+        rooms[1].BettingStructure.Should().Be(BettingStructure.NoLimit);
+    }
+
+    [Fact]
+    public async Task Handle_UndefinedBettingStructure_Fails()
+    {
+        var result = await _handler.Handle(new CreateRoomCommand { StartingStack = 1000, SmallBlind = 10, BigBlind = 20, BettingStructure = (BettingStructure)99 }, CancellationToken.None);
+
+        result.Success.Should().BeFalse();
     }
 
     [Fact]

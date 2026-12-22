@@ -46,7 +46,7 @@ public class StartGameCommandHandler : IRequestHandler<StartGameCommand, StartGa
         if (room.Players.Count < 2)
             return new StartGameResult { Success = false, Error = "At least 2 players are required to start" };
 
-        var initialState = GameEngine.CreateInitialState(room.Players, room.SmallBlind, room.BigBlind, dealerIndex: 0);
+        var initialState = GameEngine.CreateInitialState(room.Players, room.SmallBlind, room.BigBlind, dealerIndex: 0, bettingStructure: room.BettingStructure);
         room.CurrentState = initialState;
         // Drain the hand-start entries (blinds) so the activity log is populated from the first hand.
         room.PushState();

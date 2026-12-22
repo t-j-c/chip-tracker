@@ -8,7 +8,7 @@ Deal Me In replaces the chip set at your poker night. Bring a deck of cards and 
 
 ## Play your first hand
 
-1. **Set the stakes.** Pick a preset or enter your own starting stack and blinds, then select **Create Game**. Join the lobby with your name first to take the host seat.
+1. **Set the stakes.** Pick a preset or enter your own starting stack and blinds. Under **Custom Setup** you can also choose **No Limit** (the default) or **Pot Limit**, where no bet or raise can exceed the pot. Then select **Create Game**. Join the lobby with your name first to take the host seat.
 2. **Seat your friends.** Players scan the lobby QR code, open your invite link, or enter the room code. Arrange the seats clockwise to match the real table, then select **Start Game**. The first player in the seating order deals first.
 3. **Deal real cards and bet on your phones.** The app posts the blinds and shows whose turn it is and how much it costs to call. As players check, bet, raise, call, or fold, everyone sees the updated pot.
 4. **Award the chips.** If everyone but one player folds, the app awards the pot automatically. At showdown, compare your cards and select the winner or split the pot. When an all-in creates side pots, the app shows who is eligible for each one.

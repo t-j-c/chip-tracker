@@ -40,6 +40,7 @@ public class GameRoom
     public int StartingStack { get; set; }
     public int SmallBlind { get; set; }
     public int BigBlind { get; set; }
+    public BettingStructure BettingStructure { get; set; } = BettingStructure.NoLimit;
     public int MaxPlayers { get; set; } = 9;
 
     // First player to join becomes the creator and can start the game

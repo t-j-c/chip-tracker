@@ -24,6 +24,7 @@ public class RoomInfoDto
     public int StartingStack { get; set; }
     public int SmallBlind { get; set; }
     public int BigBlind { get; set; }
+    public string BettingStructure { get; set; } = "NoLimit";
     public int MaxPlayers { get; set; }
     public bool IsGameStarted { get; set; }
     public string? CreatorPlayerId { get; set; }

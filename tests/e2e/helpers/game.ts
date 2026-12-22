@@ -4,6 +4,8 @@ export interface CreateRoomOptions {
   startingStack?: number;
   smallBlind?: number;
   bigBlind?: number;
+  /** Defaults to No Limit. */
+  bettingStructure?: 'NoLimit' | 'PotLimit';
 }
 
 // Deployed environments keep production rate limits (create-room: 10/min per IP), unlike docker compose.
@@ -28,6 +30,7 @@ export async function createRoom(page: Page, opts: CreateRoomOptions = {}): Prom
     startingStack = 1000,
     smallBlind = 10,
     bigBlind = 20,
+    bettingStructure = 'NoLimit',
   } = opts;
 
   await paceRoomCreation();
@@ -48,6 +51,12 @@ export async function createRoom(page: Page, opts: CreateRoomOptions = {}): Prom
     await page.getByLabel('Starting Stack', { exact: true }).fill(String(startingStack));
     await page.getByLabel('Small Blind', { exact: true }).fill(String(smallBlind));
     await page.getByLabel('Big Blind', { exact: true }).fill(String(bigBlind));
+  }
+
+  if (bettingStructure === 'PotLimit') {
+    const custom = page.getByRole('button', { name: 'Custom Setup' });
+    if ((await custom.getAttribute('aria-expanded')) !== 'true') await custom.click();
+    await page.getByTestId('betting-structure-potlimit').click();
   }
 
   await page.getByRole('button', { name: 'Create Game' }).click();

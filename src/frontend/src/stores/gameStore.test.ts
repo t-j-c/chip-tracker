@@ -26,7 +26,7 @@ describe('applySnapshot', () => {
     const state = useGameStore.getState();
     expect(state.lobbyPlayers[0].name).toBe('A');
     expect(state.lastRevision).toBe(3);
-    expect(state.roomSettings).toEqual({ startingStack: 1000, smallBlind: 10, bigBlind: 20 });
+    expect(state.roomSettings).toEqual({ startingStack: 1000, smallBlind: 10, bigBlind: 20, bettingStructure: 'NoLimit' });
     expect(state.creatorPlayerId).toBe('p1');
   });
 

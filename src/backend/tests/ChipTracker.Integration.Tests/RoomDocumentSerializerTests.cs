@@ -76,4 +76,32 @@ public class RoomDocumentSerializerTests
         loaded.CurrentState!.StateVersion.Should().Be(1000);
         loaded.StateHistory.Should().HaveCount(3);
     }
+
+    [Fact]
+    public void RoundTrip_PreservesBettingStructure()
+    {
+        var room = BigRoom(1, 1);
+        room.BettingStructure = ChipTracker.Domain.Enums.BettingStructure.PotLimit;
+        room.CurrentState!.BettingStructure = ChipTracker.Domain.Enums.BettingStructure.PotLimit;
+
+        var loaded = RoomDocumentSerializer.Deserialize(
+            RoomDocumentSerializer.Serialize(room, DateTime.UtcNow.AddDays(1), out _));
+
+        loaded.BettingStructure.Should().Be(ChipTracker.Domain.Enums.BettingStructure.PotLimit);
+        loaded.CurrentState!.BettingStructure.Should().Be(ChipTracker.Domain.Enums.BettingStructure.PotLimit);
+    }
+
+    [Fact]
+    public void LegacyDocument_WithoutBettingStructure_DefaultsToNoLimit()
+    {
+        var room = BigRoom(1, 1);
+        var json = System.Text.Json.JsonSerializer.Serialize(room);
+        json.Should().Contain("\"BettingStructure\"");
+        var legacy = System.Text.RegularExpressions.Regex.Replace(json, "\"BettingStructure\":\"[A-Za-z]+\",?", "");
+
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<ChipTracker.Domain.Entities.GameRoom>(legacy)!;
+
+        loaded.BettingStructure.Should().Be(ChipTracker.Domain.Enums.BettingStructure.NoLimit);
+        loaded.CurrentState!.BettingStructure.Should().Be(ChipTracker.Domain.Enums.BettingStructure.NoLimit);
+    }
 }

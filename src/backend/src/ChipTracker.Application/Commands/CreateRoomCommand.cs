@@ -1,3 +1,4 @@
+using ChipTracker.Domain.Enums;
 using MediatR;
 
 namespace ChipTracker.Application.Commands;
@@ -7,6 +8,7 @@ public class CreateRoomCommand : IRequest<CreateRoomResult>
     public int StartingStack { get; set; }
     public int SmallBlind { get; set; }
     public int BigBlind { get; set; }
+    public BettingStructure BettingStructure { get; set; } = BettingStructure.NoLimit;
 }
 
 public class CreateRoomResult

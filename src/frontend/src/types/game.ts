@@ -39,6 +39,8 @@ export interface PotAward {
   winnerPlayerIds: string[];
 }
 
+export type BettingStructure = 'NoLimit' | 'PotLimit';
+
 export interface GameState {
   players: Player[];
   pot: number;
@@ -49,6 +51,8 @@ export interface GameState {
   smallBlind: number;
   bigBlind: number;
   minRaise: number;
+  /** Absent on payloads from older servers; treat as No Limit. */
+  bettingStructure?: BettingStructure;
   isHandActive: boolean;
   pots: PotShare[];
   recentActivity?: ActivityEntry[];
@@ -92,6 +96,7 @@ export interface CreateRoomRequest {
   startingStack: number;
   smallBlind: number;
   bigBlind: number;
+  bettingStructure?: BettingStructure;
 }
 
 export interface CreateRoomResponse {
@@ -117,6 +122,7 @@ export interface RoomInfo {
   startingStack: number;
   smallBlind: number;
   bigBlind: number;
+  bettingStructure?: BettingStructure;
   maxPlayers: number;
   isGameStarted: boolean;
   creatorPlayerId: string | null;

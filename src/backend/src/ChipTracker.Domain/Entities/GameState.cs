@@ -13,6 +13,7 @@ public class GameState
     public int SmallBlind { get; set; }
     public int BigBlind { get; set; }
     public int MinRaise { get; set; }
+    public BettingStructure BettingStructure { get; set; } = BettingStructure.NoLimit;
     public bool IsHandActive { get; set; }
     /// <summary>
     /// The player who acts first this betting street. Used to detect when a
@@ -68,6 +69,7 @@ public class GameState
             SmallBlind = SmallBlind,
             BigBlind = BigBlind,
             MinRaise = MinRaise,
+            BettingStructure = BettingStructure,
             IsHandActive = IsHandActive,
             StreetFirstActorId = StreetFirstActorId,
             Pots = Pots.Select(p => p.Clone()).ToList(),

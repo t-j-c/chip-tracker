@@ -3,10 +3,13 @@ import { MoreVertical, Copy, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSettingsStore } from '../stores/settingsStore';
 import { ChipLogoMark } from './ChipLogo';
+import { bettingLabel } from '../lib/potLimit';
+import type { BettingStructure } from '../types/game';
 
 interface GameHeaderProps {
   roomCode: string;
   isConnected: boolean;
+  bettingStructure?: BettingStructure;
   undoPending: boolean;
   onRequestUndo: () => void;
   onOpenStandings: () => void;
@@ -22,6 +25,7 @@ const MENU_ITEM = 'flex w-full items-center justify-between gap-3 px-4 py-3 text
 export default function GameHeader({
   roomCode,
   isConnected,
+  bettingStructure,
   undoPending,
   onRequestUndo,
   onOpenStandings,
@@ -74,6 +78,12 @@ export default function GameHeader({
       <div className="flex min-w-0 items-center gap-2">
         <ChipLogoMark size={30} />
         <span className="hidden font-display text-lg leading-none tracking-wide min-[400px]:inline">Deal Me In</span>
+        <span
+          data-testid="betting-structure-tag"
+          className="rounded-full border-2 border-paper px-1.5 py-px font-display text-[10px] uppercase leading-4 tracking-wide text-paper"
+        >
+          {bettingLabel(bettingStructure)}
+        </span>
       </div>
 
       <button

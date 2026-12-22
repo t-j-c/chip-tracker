@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import type { CreateRoomRequest, CreateRoomResponse } from '../types/game';
+import type { BettingStructure, CreateRoomRequest, CreateRoomResponse } from '../types/game';
 import { cn } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import ChipLogo from '../components/ChipLogo';
@@ -83,6 +83,7 @@ export default function CreateRoomPage() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [selectedPreset, setSelectedPreset] = useState<PresetId | null>('standard');
   const [isCustomOpen, setIsCustomOpen] = useState(false);
+  const [bettingStructure, setBettingStructure] = useState<BettingStructure>('NoLimit');
 
   const apiUrl = import.meta.env.VITE_API_URL ?? '';
 
@@ -106,7 +107,7 @@ export default function CreateRoomPage() {
     setLocalError(null);
 
     try {
-      const request: CreateRoomRequest = { startingStack, smallBlind, bigBlind };
+      const request: CreateRoomRequest = { startingStack, smallBlind, bigBlind, bettingStructure };
       const res = await fetch(`${apiUrl}/api/rooms`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -179,7 +180,7 @@ export default function CreateRoomPage() {
               inert={!isCustomOpen}
               className={cn(
                 'overflow-hidden transition-all duration-300',
-                isCustomOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                isCustomOpen ? 'max-h-[32rem] opacity-100' : 'max-h-0 opacity-0'
               )}
             >
               <div className="space-y-4 px-1 pb-2">
@@ -210,6 +211,25 @@ export default function CreateRoomPage() {
                     min={2}
                     step={5}
                   />
+                </div>
+                <div role="group" aria-labelledby="bettingStructureLabel">
+                  <span id="bettingStructureLabel" className="mb-1.5 block font-display text-sm uppercase tracking-wide text-ink">
+                    Betting Limit
+                  </span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {([['NoLimit', 'No Limit'], ['PotLimit', 'Pot Limit']] as const).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={bettingStructure === value}
+                        data-testid={`betting-structure-${value.toLowerCase()}`}
+                        onClick={() => setBettingStructure(value)}
+                        className={cn('retro-btn min-h-11 px-2 text-sm', bettingStructure === value ? 'bg-mustard text-ink' : 'bg-card text-ink')}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

@@ -3,6 +3,7 @@ using ChipTracker.Application.Commands;
 using ChipTracker.Application.DTOs;
 using ChipTracker.Application.Interfaces;
 using ChipTracker.Domain.Entities;
+using ChipTracker.Domain.Enums;
 using FluentAssertions;
 using NSubstitute;
 
@@ -41,6 +42,21 @@ public class StartGameCommandHandlerTests
             CreatedAt = DateTime.UtcNow,
             LastUpdatedAt = DateTime.UtcNow,
         };
+    }
+
+    [Fact]
+    public async Task Handle_PotLimitRoom_StateAndDtoCarryBettingStructure()
+    {
+        var room = MakeRoom(playerCount: 2);
+        room.BettingStructure = BettingStructure.PotLimit;
+        _repo.GetByRoomCodeAsync("ABC123", Arg.Any<CancellationToken>()).Returns(room);
+
+        var result = await _handler.Handle(new StartGameCommand { RoomCode = "ABC123", PlayerId = "player-0" }, CancellationToken.None);
+
+        result.Success.Should().BeTrue();
+        room.CurrentState!.BettingStructure.Should().Be(BettingStructure.PotLimit);
+        result.GameState!.BettingStructure.Should().Be("PotLimit");
+        result.Snapshot!.RoomInfo.BettingStructure.Should().Be("PotLimit");
     }
 
     [Fact]
